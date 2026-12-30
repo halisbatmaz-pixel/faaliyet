@@ -21,16 +21,16 @@
   .b-add-big { background: #1a5f4c; padding: 8px 16px; font-size: 14px; margin-top: 10px; }
   .fmt-sel { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; background: #fff; font-weight: 600; color: #1f2937; }
   .wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
   th, td { border: 1px solid #9ca3af; padding: 6px; }
   th { background: #1a5f4c; color: #fff; text-align: center; }
-  td input { width: 100%; border: none; padding: 5px; font-size: 13px; background: transparent; box-sizing: border-box; }
+  td input { width: 100%; min-width: 0; border: none; padding: 5px; font-size: 13px; background: transparent; box-sizing: border-box; }
   td input:focus { outline: 1px solid #1a5f4c; background: #f0fdf4; }
   .act { text-align: center; white-space: nowrap; }
   tfoot td { background: #e5e7eb; font-weight: bold; }
   .msg { margin-top: 8px; font-size: 13px; color: #065f46; font-weight: 600; min-height: 20px; }
   @page { size: A4 landscape; margin: 10mm; }
-  @media print { .no-print { display: none !important; } body { background: #fff; padding: 0; } .card { box-shadow: none; border: none; padding: 0; } th { background: #e5e7eb !important; color: #000 !important; -webkit-print-color-adjust: exact; } }
+  @media print { table { min-width: 0; } .no-print { display: none !important; } body { background: #fff; padding: 0; } .card { box-shadow: none; border: none; padding: 0; } th { background: #e5e7eb !important; color: #000 !important; -webkit-print-color-adjust: exact; } }
 </style>
 </head>
 <body>
@@ -49,19 +49,18 @@
       <option value="txt">Metin (.txt)</option>
     </select>
     <button type="button" id="btnKaydet" class="btn b-save">💾 Kaydet</button>
-    <button type="button" id="btnPaylas" class="btn b-share">📤 Dosya Paylaş (WhatsApp vb.)</button>
+    <button type="button" id="btnPaylas" class="btn b-share">💬 WhatsApp'a Dön</button>
     <button type="button" id="btnYazdir" class="btn b-print">🖨️ Yazdır</button>
-    <button type="button" id="btnChromeAc" class="btn" style="background:#1a73e8;">🌐 Tarayıcıda Aç (Chrome)</button>
   </div>
   <div class="wrap">
     <table>
       <thead>
         <tr>
-          <th>TARİH</th>
-          <th>PERSONEL ADI SOYADI</th>
-          <th>MAHALLE ADI</th>
-          <th>YAPILAN ETKİNLİK (SAYISAL VERİ)</th>
-          <th>SONUÇ</th>
+          <th style="width:13%;">TARİH</th>
+          <th style="width:20%;">PERSONEL ADI SOYADI</th>
+          <th style="width:17%;">MAHALLE ADI</th>
+          <th style="width:10%;">YAPILAN ETKİNLİK (SAYISAL VERİ)</th>
+          <th style="width:32%;">SONUÇ</th>
           <th class="no-print">İŞLEM</th>
         </tr>
       </thead>
@@ -311,25 +310,9 @@
     sablonDurumYaz("⬇️ " + bilgi.dosyaAdi + " İndirilenler klasörüne gönderildi.", false);
   }
 
-  async function paylas() {
-    const bilgi = hazirla();
-    const veriPaket = { files: [bilgi.dosyaObj] };
-
-    if (navigator.share && navigator.canShare && navigator.canShare(veriPaket)) {
-      try {
-        await navigator.share(veriPaket);
-        sablonDurumYaz("✅ Dosya paylaşıldı: " + bilgi.dosyaAdi, false);
-        return;
-      } catch (err) {
-        if (err && err.name === "AbortError") {
-          sablonDurumYaz("ℹ️ Paylaşım iptal edildi.", false);
-          return;
-        }
-      }
-    }
-
-    indir(bilgi);
-    sablonDurumYaz("ℹ️ Buradan doğrudan paylaşılamadı. " + bilgi.dosyaAdi + " indirildi: WhatsApp'ta kişiyi açın, ataş (📎) > Belge ile bu dosyayı seçin.", true);
+  function whatsappAc() {
+    window.open("https://wa.me/905459044743", "_blank");
+    sablonDurumYaz("💬 WhatsApp açılıyor. Ataş (📎) > Belge ile indirilen dosyayı seçip gönderin.", false);
   }
 
   function sablonVerisiniTxtMetnineCevir(d) {
@@ -373,42 +356,15 @@
   const bShare = document.getElementById("btnPaylas");
   const bPrint = document.getElementById("btnYazdir");
   const bAdd = document.getElementById("btnSatirEkle");
-  const bChrome = document.getElementById("btnChromeAc");
 
-  function tarayicidaChromeAc() {
-    const mevcutUrl = window.location.href || "";
-    try {
-      if (/^https?:\/\//i.test(mevcutUrl)) {
-        const chromeIntent = "googlechrome://navigate?url=" + encodeURIComponent(mevcutUrl);
-        window.location.href = chromeIntent;
-        setTimeout(function () {
-          window.open(mevcutUrl, "_blank", "noopener,noreferrer");
-        }, 400);
-        sablonDurumYaz("🌐 Chrome ile açma isteği gönderildi.", false);
-        return;
-      }
-    } catch (e) {}
-
-    try {
-      const win = window.open(mevcutUrl, "_blank");
-      if (win) {
-        sablonDurumYaz("🌐 Yeni sekmede açıldı. Android'de Chrome seçmek için menüden Chrome'u seçebilirsiniz.", false);
-        return;
-      }
-    } catch (e) {}
-
-    sablonDurumYaz("ℹ️ Yerel dosyalarda (file://) Chrome'u doğrudan açmak için dosyayı Dosyalarım'dan açarken Chrome'u seçin.", false);
-  }
-
-  if (bChrome) bChrome.addEventListener("click", tarayicidaChromeAc);
   if (bSave) bSave.addEventListener("click", kaydet);
-  if (bShare) bShare.addEventListener("click", paylas);
+  if (bShare) bShare.addEventListener("click", whatsappAc);
   if (bPrint) bPrint.addEventListener("click", function() { window.print(); });
   if (bAdd) bAdd.addEventListener("click", function() { ekle(); });
 
   const tbEl = document.getElementById("tb");
   if (tbEl) tbEl.innerHTML = "";
-  const baslangicSatirlar = (veri && Array.isArray(veri.satirlar)) ? veri.satirlar : [{}];
+  const baslangicSatirlar = (veri && Array.isArray(veri.satirlar) && veri.satirlar.length) ? veri.satirlar : [{}];
   baslangicSatirlar.forEach(function(s) { ekle(s, null, true); });
   hesapla();
   sablonDurumYaz("", false);
